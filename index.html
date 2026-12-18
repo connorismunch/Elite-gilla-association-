@@ -127,11 +127,13 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:0 16px 30px}
       <label for="em">Email</label><input type="email" id="em" autocomplete="username">
       <label for="pw">Password (6+ characters)</label><input type="password" id="pw" autocomplete="current-password">
       <div class="row"><button class="btn" id="login">Log in</button><button class="btn ghost" id="register">Create account</button></div>
+      <button class="btn ghost" id="forgot" type="button" style="margin-top:10px">Forgot password?</button>
       <div id="loginMsg" class="msg hide"></div></div>
     <div class="card hide" id="verifyBox"><h2>Verify your email</h2><p class="lead">We sent a link to <b id="vEm"></b>. Open it, then tap the button below.</p>
       <div class="row"><button class="btn" id="vDone">I verified it</button><button class="btn ghost" id="vResend">Resend email</button><button class="btn ghost" id="vOut">Log out</button></div>
       <div id="vMsg" class="msg hide"></div></div>
-    <div class="card hide" id="whoBox"><div class="who"><div>Signed in as <b id="whoEm"></b> <span class="tag" id="roleTag"></span></div><button class="btn sm ghost" id="logout">Log out</button></div>
+    <div class="card hide" id="whoBox"><div class="who"><div>Signed in as <b id="whoEm"></b> <span class="tag" id="roleTag"></span></div><div style="display:flex;gap:8px"><button class="btn sm ghost" id="chPw">Reset password</button><button class="btn sm ghost" id="logout">Log out</button></div></div>
+      <div id="whoMsg" class="msg hide"></div>
       <p class="note" id="noRole" style="margin:12px 0 0">No permissions yet. Ask a league admin to add your email.</p></div>
 
     <div class="card hide" id="ownerPanel"><h2>My Team: <span id="myTeam"></span></h2><p class="lead">Add players to your team. Only admins can change anything else.</p>
@@ -168,7 +170,7 @@ setTimeout(function(){if(!window.__ok)document.getElementById("warn").classList.
 window.__ok = true;
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, collection, doc, addDoc, setDoc, getDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ====== PASTE YOUR FIREBASE CONFIG + YOUR OWN EMAIL HERE ======
 const firebaseConfig = { apiKey: "AIzaSyDzVimJ-DvQWx66uibHdlinqR-QziAvAb0", authDomain: "elite-gilla-association-39a92.firebaseapp.com", projectId: "elite-gilla-association-39a92", storageBucket: "elite-gilla-association-39a92.firebasestorage.app", messagingSenderId: "906450215435", appId: "1:906450215435:web:ead4edc7b363f36b299d0e" };
@@ -269,6 +271,9 @@ const authMsg = e => ({"auth/invalid-credential":"Wrong email or password.","aut
 $("#login").onclick = () => signInWithEmailAndPassword(auth, $("#em").value.trim(), $("#pw").value).catch(e => msg($("#loginMsg"), authMsg(e), false));
 $("#register").onclick = async () => { try { const c = await createUserWithEmailAndPassword(auth, $("#em").value.trim(), $("#pw").value); await sendEmailVerification(c.user); } catch (e) { msg($("#loginMsg"), authMsg(e), false); } };
 $("#logout").onclick = $("#vOut").onclick = () => signOut(auth);
+$("#forgot").onclick = () => { const e = $("#em").value.trim(), m = $("#loginMsg"); if (!e) return msg(m, "Type your email above first, then tap Forgot password.", false);
+  sendPasswordResetEmail(auth, e).then(() => msg(m, "If that email has an account, a reset link is on its way. Check spam too.", true)).catch(() => msg(m, "Couldn't send. Check the email and try again.", false)); };
+$("#chPw").onclick = () => sendPasswordResetEmail(auth, auth.currentUser.email).then(() => msg($("#whoMsg"), "Reset link sent to your email.", true)).catch(() => msg($("#whoMsg"), "Couldn't send. Try again in a minute.", false));
 $("#vResend").onclick = () => sendEmailVerification(auth.currentUser).then(() => msg($("#vMsg"), "Sent again. Check your inbox and spam.", true)).catch(() => msg($("#vMsg"), "Wait a minute and try again.", false));
 $("#vDone").onclick = async () => { await auth.currentUser.reload(); if (auth.currentUser.emailVerified) location.reload(); else msg($("#vMsg"), "Not verified yet. Open the email link first.", false); };
 
